@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HEIMDALL AI — See What Others Miss</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   HEIMDALL AI — EXECUTIVE INTELLIGENCE PLATFORM
+   ═══════════════════════════════════════════ */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --gold:         #D4A017;
+  --gold-bright:  #FFD700;
+  --gold-dim:     #7A5C10;
+  --gold-glow:    rgba(212,160,23,0.6);
+  --amber:        #FF8C00;
+  --obsidian:     #04050A;
+  --dark:         #080A10;
+  --panel:        #0C0E16;
+  --panel2:       #10121A;
+  --border:       rgba(212,160,23,0.15);
+  --border-hot:   rgba(212,160,23,0.5);
+  --text:         #BFC2CC;
+  --text-dim:     #484C5A;
+  --red:          #C0392B;
+  --green:        #27AE60;
+  --cyan:         #1ABCAA;
+}
+
+/* ── CUSTOM CURSOR ── */
+*, *::before, *::after { cursor: none !important; }
+#cursor {
+  position: fixed; width: 12px; height: 12px;
+  background: var(--gold-bright); border-radius: 50%;
+  pointer-events: none; z-index: 99999;
+  transform: translate(-50%,-50%);
+  transition: transform 0.1s, background 0.2s;
+  box-shadow: 0 0 12px var(--gold), 0 0 24px rgba(212,160,23,0.3);
+  mix-blend-mode: screen;
+}
+#cursor-ring {
+  position: fixed; width: 32px; height: 32px;
+  border: 1px solid rgba(212,160,23,0.5); border-radius: 50%;
+  pointer-events: none; z-index: 99998;
+  transform: translate(-50%,-50%);
+  transition: width 0.3s, height 0.3s, border-color 0.3s;
+}
+
+body {
+  background: var(--obsidian);
+  font-family: 'Rajdhani', sans-serif;
+  color: var(--text);
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ── BOOT SCREEN ── */
+#boot-screen {
+  position: fixed; inset: 0; z-index: 10000;
+  background: var(--obsidian);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 32px;
+}
+
+.boot-eye-container {
+  position: relative; width: 120px; height: 120px;
+}
+
+.boot-eye-container svg { width: 100%; height: 100%; }
+
+.boot-rings {
+  position: absolute; inset: -20px;
+}
+
+.boot-ring {
+  position: absolute; border-radius: 50%;
+  border: 1px solid rgba(212,160,23,0.3);
+  animation: bootRingExpand 2s ease-out infinite;
+}
+.boot-ring:nth-child(1) { inset: 0; animation-delay: 0s; }
+.boot-ring:nth-child(2) { inset: -15px; animation-delay: 0.5s; }
+.boot-ring:nth-child(3) { inset: -30px; animation-delay: 1s; }
+
+@keyframes bootRingExpand {
+  0%   { opacity: 0.8; transform: scale(0.8); }
+  100% { opacity: 0; transform: scale(1.3); }
+}
+
+.boot-title {
+  font-family: 'Cinzel', serif;
+  font-size: 42px; font-weight: 900;
+  letter-spacing: 12px;
+  color: var(--gold);
+  text-shadow: 0 0 40px rgba(212,160,23,0.6), 0 0 80px rgba(212,160,23,0.2);
+  animation: titleReveal 1.2s ease forwards;
+  opacity: 0;
+}
+
+@keyframes titleReveal {
+  0%  { opacity: 0; letter-spacing: 24px; }
+  100%{ opacity: 1; letter-spacing: 12px; }
+}
+
+.boot-sub {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px; letter-spacing: 6px;
+  color: var(--text-dim); text-transform: uppercase;
+  animation: fadeUp 1s ease 0.6s forwards; opacity: 0;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.boot-progress-wrap {
+  width: 320px;
+  animation: fadeUp 1s ease 1s forwards; opacity: 0;
+}
+
+.boot-progress-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px; letter-spacing: 3px; color: var(--gold-dim);
+  margin-bottom: 8px; display: flex; justify-content: space-between;
+}
+
+.boot-progress-track {
+  height: 2px; background: rgba(255,255,255,0.06); position: relative; overflow: hidden;
+}
+
+.boot-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold-dim), var(--gold-bright));
+  width: 0%;
+  transition: width 0.1s linear;
+  position: relative;
+}
+
+.boot-progress-fill::after {
+  content: '';
+  position: absolute; right: 0; top: -3px;
+  width: 8px; height: 8px;
+  background: var(--gold-bright); border-radius: 50%;
+  box-shadow: 0 0 10px var(--gold-bright);
+}
+
+.boot-log {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px; color: var(--gold-dim);
+  letter-spacing: 2px; height: 18px; text-align: center;
+  animation: fadeUp 1s ease 1.2s forwards; opacity: 0;
+}
+
+/* ── SCANLINES ── */
+.scanlines {
+  position: fixed; inset: 0; pointer-events: none; z-index: 9990;
+  background: repeating-linear-gradient(
+    0deg, transparent, transparent 2px,
+    rgba(0,0,0,0.12) 2px, rgba(0,0,0,0.12) 4px
+  );
+}
+
+/* ── BACKGROUND SYSTEM ── */
+.bg-layer { position: fixed; inset: 0; pointer-events: none; }
+
+.bg-grid {
+  z-index: 1;
+  background-image:
+    linear-gradient(rgba(212,160,23,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(212,160,23,0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.bg-radial {
+  z-index: 2;
+  background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(212,160,23,0.07) 0%, transparent 70%);
+}
+
+.bg-particles { z-index: 3; }
+
+#particleCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ── MAIN APP (hidden during boot) ── */
+#app {
+  position: relative; z-index: 10;
+  display: flex; flex-direction: column;
+  height: 100vh; opacity: 0;
+  transition: opacity 0.8s ease;
+}
+#app.visible { opacity: 1; }
+
+/* ── HEADER ── */
+header {
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(212,160,23,0.06) 0%, transparent 100%);
+  padding: 14px 28px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: relative; flex-shrink: 0;
+  animation: headerSlide 0.6s ease forwards;
+}
+
+@keyframes headerSlide {
+  from { transform: translateY(-20px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
+/* Header corner decorations */
+header::before, header::after {
+  content: ''; position: absolute;
+  width: 16px; height: 16px;
+  border-color: var(--gold);
+  border-style: solid;
+}
+header::before { top: 8px; left: 8px; border-width: 1px 0 0 1px; }
+header::after  { top: 8px; right: 8px; border-width: 1px 1px 0 0; }
+
+.logo-block { display: flex; align-items: center; gap: 18px; }
+
+.logo-eye { width: 52px; height: 52px; flex-shrink: 0; }
+.logo-eye svg { width: 100%; height: 100%; }
+
+.eye-shield {
+  filter: drop-shadow(0 0 8px rgba(212,160,23,0.7));
+  animation: shieldPulse 4s ease-in-out infinite;
+}
+@keyframes shieldPulse {
+  0%,100%{ filter: drop-shadow(0 0 8px rgba(212,160,23,0.7)); }
+  50%    { filter: drop-shadow(0 0 18px rgba(255,215,0,1)) drop-shadow(0 0 30px rgba(212,160,23,0.4)); }
+}
+
+.eye-iris { animation: irisRotate 8s linear infinite; transform-origin: 50% 55%; }
+@keyframes irisRotate {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.logo-text h1 {
+  font-family: 'Cinzel', serif; font-size: 20px; font-weight: 900;
+  letter-spacing: 7px; color: var(--gold);
+  text-shadow: 0 0 20px rgba(212,160,23,0.4);
+  line-height: 1;
+}
+.logo-text .tagline {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px; letter-spacing: 4px;
+  color: var(--text-dim); margin-top: 4px; display: block;
+}
+
+.header-right { display: flex; align-items: center; gap: 20px; }
+
+.status-online {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(39,174,96,0.08);
+  border: 1px solid rgba(39,174,96,0.25);
+  padding: 5px 14px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px; color: #27AE60; letter-spacing: 3px;
+}
+.dot-live {
+  width: 7px; height: 7px;
+  background: #27AE60; border-radius: 50%;
+  animation: pulse 2s ease-in-out infinite;
+  box-shadow: 0 0 8px #27AE60;
+}
+@keyframes pulse { 0%,100%{ opacity:1; transform:scale(1); } 50%{ opacity:0.4; transform:scale(0.8); } }
+
+.header-metrics {
+  display: flex; gap: 16px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px; letter-spacing: 2px;
+}
+.metric-item { text-align: center; }
+.metric-val { color: var(--gold); font-size: 13px; display: block; }
+.metric-lbl { color: var(--text-dim); font-size: 9px; }
+
+/* ── NAV TABS ── */
+.nav-tabs {
+  display: flex; border-bottom: 1px solid var(--border);
+  background: rgba(10,11,18,0.8);
+  padding: 0 28px; flex-shrink: 0;
+}
+.nav-tab {
+  padding: 10px 20px;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 3px; text-transform: uppercase;
+  color: var(--text-dim); cursor: none;
+  border-bottom: 2px solid transparent;
+  transition: color 0.2s, border-color 0.2s;
+  position: relative;
+}
+.nav-tab::after {
+  content: ''; position: absolute;
+  bottom: -2px; left: 0; right: 0;
+  height: 2px; background: var(--gold);
+  transform: scaleX(0); transition: transform 0.3s;
+}
+.nav-tab:hover { color: var(--gold); }
+.nav-tab:hover::after { transform: scaleX(1); }
+.nav-tab.active { color: var(--gold); }
+.nav-tab.active::after { transform: scaleX(1); }
+
+/* ── LAYOUT ── */
+.layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  flex: 1; overflow: hidden;
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  border-right: 1px solid var(--border);
+  background: var(--panel);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+
+.sidebar-block {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-hdr {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px; letter-spacing: 3px;
+  color: var(--gold-dim); text-transform: uppercase;
+  margin-bottom: 10px;
+  display: flex; align-items: center; gap: 8px;
+}
+.sidebar-hdr::before { content:''; flex: 1; height: 1px; background: var(--border); }
+
+.mode-grid { display: flex; flex-direction: column; gap: 4px; }
+
+.mode-btn {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-dim);
+  cursor: none;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 12px; font-weight: 600;
+  letter-spacing: 1px; text-align: left;
+  transition: all 0.25s; position: relative; overflow: hidden;
+}
+.mode-btn::before {
+  content: ''; position: absolute;
+  left: 0; top: 0; bottom: 0; width: 0;
+  background: rgba(212,160,23,0.08);
+  transition: width 0.3s;
+}
+.mode-btn:hover::before { width: 100%; }
+.mode-btn:hover { color: var(--gold); border-color: var(--border); }
+.mode-btn.active {
+  background: rgba(212,160,23,0.1);
+  border-color: var(--border-hot);
+  color: var(--gold);
+}
+.mode-btn.active::after {
+  content: ''; position: absolute;
+  left: 0; top: 0; bottom: 0; width: 2px;
+  background: var(--gold);
+  box-shadow: 0 0 8px var(--gold);
+}
+.mode-icon { font-size: 14px; width: 18px; text-align: center; flex-shrink: 0; }
+
+.preset-scroll {
+  flex: 1; overflow-y: auto; padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.preset-scroll::-webkit-scrollbar { width: 2px; }
+.preset-scroll::-webkit-scrollbar-thumb { background: var(--gold-dim); }
+
+.preset-card {
+  padding: 9px 12px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  cursor: none; text-align: left;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 11px; line-height: 1.5; letter-spacing: 0.5px;
+  transition: all 0.2s; position: relative; overflow: hidden;
+}
+.preset-card::before {
+  content: '▸'; position: absolute;
+  left: -12px; top: 50%; transform: translateY(-50%);
+  color: var(--gold); font-size: 10px;
+  transition: left 0.2s;
+}
+.preset-card:hover {
+  background: rgba(212,160,23,0.07);
+  border-color: var(--border-hot);
+  color: var(--text);
+  padding-left: 22px;
+}
+.preset-card:hover::before { left: 8px; }
+
+/* ── MAIN PANEL ── */
+.main-panel {
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--dark);
+}
+
+/* Output */
+.output-area {
+  flex: 1; overflow-y: auto;
+  padding: 24px 32px;
+  display: flex; flex-direction: column; gap: 18px;
+  scroll-behavior: smooth;
+}
+.output-area::-webkit-scrollbar { width: 3px; }
+.output-area::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 2px; }
+
+/* ── WELCOME SCREEN ── */
+.welcome {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  height: 100%; gap: 24px; text-align: center;
+}
+
+.welcome-eye-wrap {
+  position: relative; width: 100px; height: 100px;
+}
+.welcome-eye-wrap svg { width: 100%; height: 100%; }
+
+.welcome-orb-rings {
+  position: absolute; inset: -30px; pointer-events: none;
+}
+.orb-ring {
+  position: absolute; border-radius: 50%;
+  border: 1px solid rgba(212,160,23,0.15);
+  animation: orbExpand 3s ease-out infinite;
+}
+.orb-ring:nth-child(1){ inset:20px; animation-delay: 0s; }
+.orb-ring:nth-child(2){ inset: 0;  animation-delay: 1s; }
+.orb-ring:nth-child(3){ inset:-20px; animation-delay: 2s; }
+
+@keyframes orbExpand {
+  0%  { opacity: 0.6; }
+  100%{ opacity: 0; transform: scale(1.4); }
+}
+
+.welcome-title {
+  font-family: 'Cinzel', serif;
+  font-size: 44px; font-weight: 900;
+  letter-spacing: 10px; color: var(--gold);
+  text-shadow: 0 0 40px rgba(212,160,23,0.5), 0 0 80px rgba(212,160,23,0.2);
+}
+
+.welcome-sub {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px; letter-spacing: 5px;
+  color: var(--text-dim); text-transform: uppercase;
+}
+
+.welcome-desc {
+  font-size: 14px; color: var(--text-dim);
+  max-width: 500px; line-height: 1.8; margin-top: 4px;
+}
+
+.cap-grid {
+  display: grid; grid-template-columns: repeat(3,1fr);
+  gap: 8px; max-width: 540px; width: 100%;
+}
+.cap-box {
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  background: rgba(212,160,23,0.03);
+  font-size: 10px; letter-spacing: 3px;
+  color: var(--text-dim); text-transform: uppercase;
+  font-weight: 600; text-align: center;
+  transition: all 0.3s; position: relative; overflow: hidden;
+}
+.cap-box::after {
+  content: ''; position: absolute;
+  bottom: 0; left: 0; right: 0; height: 1px;
+  background: var(--gold); transform: scaleX(0);
+  transition: transform 0.3s;
+}
+.cap-box:hover { border-color: var(--border-hot); color: var(--gold); }
+.cap-box:hover::after { transform: scaleX(1); }
+
+/* ── QUERY BUBBLE ── */
+.query-bubble {
+  display: flex; justify-content: flex-end;
+  animation: bubbleIn 0.3s ease;
+}
+@keyframes bubbleIn {
+  from { opacity:0; transform: translateX(12px); }
+  to   { opacity:1; transform: translateX(0); }
+}
+.query-text-box {
+  background: rgba(212,160,23,0.1);
+  border: 1px solid var(--border-hot);
+  padding: 12px 18px;
+  font-size: 14px; color: var(--gold-bright);
+  max-width: 65%; line-height: 1.6;
+  font-family: 'Rajdhani', sans-serif; font-weight: 500;
+  position: relative;
+}
+.query-text-box::before {
+  content: '⌖'; position: absolute;
+  right: -28px; top: 50%; transform: translateY(-50%);
+  color: var(--gold); font-size: 16px;
+  animation: orbRotate 2s linear infinite;
+}
+@keyframes orbRotate { from{transform:translateY(-50%) rotate(0)} to{transform:translateY(-50%) rotate(360deg)} }
+
+/* ── LOADING CARD ── */
+.load-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 20px 24px;
+  display: flex; align-items: center; gap: 20px;
+  animation: bubbleIn 0.3s ease;
+}
+.scanner-bars { display: flex; gap: 3px; align-items: center; }
+.sbar {
+  width: 3px; background: var(--gold);
+  border-radius: 2px;
+  animation: scanBar 1.2s ease-in-out infinite;
+}
+.sbar:nth-child(1){ height: 12px; animation-delay:0s; }
+.sbar:nth-child(2){ height: 20px; animation-delay:0.15s; }
+.sbar:nth-child(3){ height: 28px; animation-delay:0.3s; }
+.sbar:nth-child(4){ height: 20px; animation-delay:0.45s; }
+.sbar:nth-child(5){ height: 12px; animation-delay:0.6s; }
+
+@keyframes scanBar {
+  0%,100%{ transform:scaleY(0.4); opacity:0.4; }
+  50%    { transform:scaleY(1);   opacity:1; }
+}
+
+.load-text-wrap { flex: 1; }
+.load-title {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px; letter-spacing: 3px; color: var(--gold-dim);
+  margin-bottom: 8px;
+}
+.load-steps { display: flex; gap: 6px; flex-wrap: wrap; }
+.load-step {
+  padding: 3px 10px; border: 1px solid var(--border);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px; letter-spacing: 2px; color: var(--text-dim);
+  animation: stepActivate 0.5s ease forwards;
+  opacity: 0;
+}
+.load-step.active { border-color: var(--gold-dim); color: var(--gold-dim); }
+
+/* ── ANALYSIS CARD ── */
+.analysis-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  animation: cardReveal 0.5s cubic-bezier(0.22,1,0.36,1);
+  position: relative;
+}
+@keyframes cardReveal {
+  from { opacity:0; transform: translateY(16px) scale(0.99); }
+  to   { opacity:1; transform: translateY(0) scale(1); }
+}
+/* Corner brackets */
+.analysis-card::before, .analysis-card::after {
+  content: ''; position: absolute; width: 12px; height: 12px;
+  border-color: var(--gold-dim); border-style: solid;
+}
+.analysis-card::before { bottom: 8px; left: 8px; border-width: 0 0 1px 1px; }
+.analysis-card::after  { bottom: 8px; right: 8px; border-width: 0 1px 1px 0; }
+
+.card-top {
+  background: linear-gradient(90deg, rgba(212,160,23,0.12) 0%, rgba(212,160,23,0.02) 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.card-top-left {
+  display: flex; align-items: center; gap: 12px;
+}
+.card-eye-icon { font-size: 16px; animation: shieldPulse 3s ease-in-out infinite; }
+.card-label {
+  font-family: 'Cinzel', serif;
+  font-size: 11px; letter-spacing: 4px; color: var(--gold);
+}
+.card-right {
+  display: flex; align-items: center; gap: 12px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px; color: var(--text-dim); letter-spacing: 2px;
+}
+
+.card-body {
+  padding: 20px 24px;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 13.5px; line-height: 1.85;
+  color: var(--text);
+}
+
+/* Section headers inside card */
+.card-body .section-hdr {
+  display: flex; align-items: center; gap: 10px;
+  margin: 20px 0 8px;
+  font-family: 'Cinzel', serif;
+  font-size: 10px; letter-spacing: 4px; color: var(--gold);
+}
+.card-body .section-hdr::before {
+  content: ''; display: block; width: 3px; height: 14px;
+  background: var(--gold);
+  box-shadow: 0 0 8px var(--gold);
+}
+.card-body .section-hdr:first-child { margin-top: 0; }
+
+.card-body p { margin-bottom: 10px; }
+.card-body ul { padding-left: 18px; margin-bottom: 10px; }
+.card-body ul li { margin-bottom: 5px; color: var(--text); }
+.card-body ul li::marker { color: var(--gold); }
+.card-body strong { color: var(--gold-bright); }
+
+/* Confidence */
+.conf-section {
+  padding: 14px 24px 20px;
+  border-top: 1px solid var(--border);
+}
+.conf-row { display: flex; align-items: center; gap: 14px; }
+.conf-lbl {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px; letter-spacing: 3px; color: var(--text-dim);
+  white-space: nowrap; min-width: 90px;
+}
+.conf-track {
+  flex: 1; height: 3px;
+  background: rgba(255,255,255,0.05); position: relative; overflow: visible;
+}
+.conf-fill {
+  height: 100%; width: 0;
+  background: linear-gradient(90deg, var(--gold-dim) 0%, var(--gold-bright) 100%);
+  transition: width 1.5s cubic-bezier(0.22,1,0.36,1);
+  position: relative;
+}
+.conf-fill::after {
+  content: ''; position: absolute;
+  right: -4px; top: -4px;
+  width: 10px; height: 10px;
+  background: var(--gold-bright); border-radius: 50%;
+  box-shadow: 0 0 10px var(--gold-bright), 0 0 20px rgba(255,215,0,0.4);
+}
+.conf-score {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 14px; color: var(--gold);
+  min-width: 48px; text-align: right;
+}
+
+/* ── INPUT ZONE ── */
+.input-zone {
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  padding: 14px 24px;
+  flex-shrink: 0;
+}
+
+.chip-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.chip {
+  padding: 3px 12px;
+  border: 1px solid var(--border);
+  background: rgba(212,160,23,0.04);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px; letter-spacing: 2px;
+  color: var(--text-dim); cursor: none;
+  transition: all 0.2s;
+}
+.chip:hover { border-color: var(--border-hot); color: var(--gold); }
+.chip.on { border-color: rgba(212,160,23,0.4); color: var(--gold); background: rgba(212,160,23,0.1); }
+
+.input-row { display: flex; gap: 12px; align-items: flex-end; }
+
+.textarea-wrap {
+  flex: 1; position: relative;
+  border: 1px solid var(--border);
+  background: rgba(0,0,0,0.5);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.textarea-wrap:focus-within {
+  border-color: var(--border-hot);
+  box-shadow: 0 0 0 1px rgba(212,160,23,0.08), inset 0 0 20px rgba(212,160,23,0.03);
+}
+
+.ta-label {
+  position: absolute; top: 10px; left: 14px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 8px; letter-spacing: 3px;
+  color: var(--gold-dim); pointer-events: none;
+}
+
+textarea {
+  width: 100%; background: transparent;
+  border: none; outline: none;
+  color: var(--text);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 14px; font-weight: 500;
+  resize: none; padding: 28px 14px 12px;
+  min-height: 76px; max-height: 150px;
+  line-height: 1.6; letter-spacing: 0.3px;
+}
+textarea::placeholder { color: var(--text-dim); font-size: 13px; }
+
+.fire-btn {
+  width: 80px; height: 76px;
+  background: linear-gradient(135deg, #BF8A10 0%, var(--gold) 40%, var(--amber) 100%);
+  border: none; color: var(--obsidian);
+  cursor: none;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 4px;
+  position: relative; overflow: hidden;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.fire-btn::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.15) 50%, transparent 70%);
+  transform: translateX(-100%);
+  transition: transform 0.4s;
+}
+.fire-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(212,160,23,0.5); }
+.fire-btn:hover::before { transform: translateX(100%); }
+.fire-btn:active { transform: translateY(0); }
+.fire-btn:disabled { opacity: 0.35; cursor: none; transform: none; box-shadow: none; }
+.fire-icon { font-size: 20px; }
+.fire-label {
+  font-family: 'Cinzel', serif;
+  font-size: 8px; font-weight: 700;
+  letter-spacing: 2px;
+}
+
+/* ── TOP BAR INSIDE OUTPUT ── */
+.output-topbar {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 12px; padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.output-topbar-lbl {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px; letter-spacing: 3px; color: var(--gold-dim);
+}
+.clear-btn {
+  background: transparent; border: 1px solid var(--border);
+  color: var(--text-dim); cursor: none;
+  padding: 4px 12px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px; letter-spacing: 2px;
+  transition: all 0.2s;
+}
+.clear-btn:hover { border-color: var(--red); color: var(--red); }
+
+/* ── TYPEWRITER ── */
+.typewriter { display: inline; }
+.cursor-blink {
+  display: inline-block; width: 2px; height: 14px;
+  background: var(--gold); vertical-align: middle;
+  animation: cursorBlink 0.8s step-end infinite;
+  margin-left: 1px;
+}
+@keyframes cursorBlink { 0%,100%{opacity:1;} 50%{opacity:0;} }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Custom Cursor -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- Background Layers -->
+<div class="bg-layer bg-grid"></div>
+<div class="bg-layer bg-radial"></div>
+<div class="bg-layer bg-particles">
+  <canvas id="particleCanvas"></canvas>
+</div>
+<div class="scanlines"></div>
+
+<!-- Boot Screen -->
+<div id="boot-screen">
+  <div class="boot-eye-container">
+    <div class="boot-rings">
+      <div class="boot-ring"></div>
+      <div class="boot-ring"></div>
+      <div class="boot-ring"></div>
+    </div>
+    <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M40 4 L72 16 L72 42 C72 60 57 72 40 76 C23 72 8 60 8 42 L8 16 Z" stroke="#D4A017" stroke-width="1.5" fill="rgba(212,160,23,0.06)" class="eye-shield"/>
+      <!-- Circuit lines on shield -->
+      <line x1="8" y1="22" x2="20" y2="22" stroke="#D4A017" stroke-width="0.5" opacity="0.4"/>
+      <line x1="72" y1="22" x2="60" y2="22" stroke="#D4A017" stroke-width="0.5" opacity="0.4"/>
+      <line x1="20" y1="22" x2="20" y2="28" stroke="#D4A017" stroke-width="0.5" opacity="0.3"/>
+      <line x1="60" y1="22" x2="60" y2="28" stroke="#D4A017" stroke-width="0.5" opacity="0.3"/>
+      <!-- Eye shape -->
+      <ellipse cx="40" cy="44" rx="16" ry="11" stroke="#D4A017" stroke-width="1.2" fill="rgba(212,160,23,0.05)"/>
+      <!-- Iris ring (animated) -->
+      <g class="eye-iris">
+        <circle cx="40" cy="44" r="7" fill="none" stroke="#D4A017" stroke-width="0.8" stroke-dasharray="3 3" opacity="0.5"/>
+      </g>
+      <!-- Pupil -->
+      <circle cx="40" cy="44" r="5.5" fill="#D4A017" opacity="0.95"/>
+      <circle cx="40" cy="44" r="3" fill="#04050A"/>
+      <circle cx="41.8" cy="42.2" r="1.2" fill="#FFD700"/>
+      <!-- Horizontal lines -->
+      <line x1="24" y1="44" x2="15" y2="44" stroke="#D4A017" stroke-width="0.8" opacity="0.5"/>
+      <line x1="56" y1="44" x2="65" y2="44" stroke="#D4A017" stroke-width="0.8" opacity="0.5"/>
+    </svg>
+  </div>
+  <div class="boot-title">HEIMDALL AI</div>
+  <div class="boot-sub">Executive Strategic Intelligence Platform</div>
+  <div class="boot-progress-wrap">
+    <div class="boot-progress-label">
+      <span>INITIALIZING INTELLIGENCE MATRIX</span>
+      <span id="bootPct">0%</span>
+    </div>
+    <div class="boot-progress-track">
+      <div class="boot-progress-fill" id="bootFill"></div>
+    </div>
+  </div>
+  <div class="boot-log" id="bootLog">LOADING STRATEGIC MODULES...</div>
+</div>
+
+<!-- Main App -->
+<div id="app">
+  <!-- Header -->
+  <header>
+    <div class="logo-block">
+      <div class="logo-eye">
+        <svg viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M26 3 L48 11 L48 30 C48 42 38 49 26 52 C14 49 4 42 4 30 L4 11 Z" stroke="#D4A017" stroke-width="1.2" fill="rgba(212,160,23,0.06)" class="eye-shield"/>
+          <ellipse cx="26" cy="31" rx="12" ry="8" stroke="#D4A017" stroke-width="1" fill="rgba(212,160,23,0.04)"/>
+          <g class="eye-iris">
+            <circle cx="26" cy="31" r="5.5" fill="none" stroke="#D4A017" stroke-width="0.7" stroke-dasharray="2 2" opacity="0.5"/>
+          </g>
+          <circle cx="26" cy="31" r="4.2" fill="#D4A017" opacity="0.95"/>
+          <circle cx="26" cy="31" r="2.2" fill="#04050A"/>
+          <circle cx="27.2" cy="29.8" r="0.9" fill="#FFD700"/>
+          <line x1="14" y1="31" x2="8" y2="31" stroke="#D4A017" stroke-width="0.7" opacity="0.5"/>
+          <line x1="38" y1="31" x2="44" y2="31" stroke="#D4A017" stroke-width="0.7" opacity="0.5"/>
+        </svg>
+      </div>
+      <div class="logo-text">
+        <h1>HEIMDALL AI</h1>
+        <span class="tagline">See What Others Miss</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="header-metrics">
+        <div class="metric-item">
+          <span class="metric-val" id="queryCount">0</span>
+          <span class="metric-lbl">ANALYSES</span>
+        </div>
+        <div class="metric-item">
+          <span class="metric-val" id="sessionTime">00:00</span>
+          <span class="metric-lbl">SESSION</span>
+        </div>
+      </div>
+      <div class="status-online">
+        <div class="dot-live"></div>
+        SYSTEM ONLINE
+      </div>
+    </div>
+  </header>
+
+  <!-- Nav Tabs -->
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="switchTab(this)">Strategic Analysis</div>
+    <div class="nav-tab" onclick="switchTab(this)">Competitive Intel</div>
+    <div class="nav-tab" onclick="switchTab(this)">Growth Strategy</div>
+    <div class="nav-tab" onclick="switchTab(this)">Risk Assessment</div>
+    <div class="nav-tab" onclick="switchTab(this)">Decision Support</div>
+  </div>
+
+  <!-- Layout -->
+  <div class="layout">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-block">
+        <div class="sidebar-hdr">Intelligence Mode</div>
+        <div class="mode-grid" id="modeGrid">
+          <button class="mode-btn active" onclick="setMode(this,'CEO Copilot')"><span class="mode-icon">👁</span> CEO Copilot</button>
+          <button class="mode-btn" onclick="setMode(this,'Market Intel')"><span class="mode-icon">📡</span> Market Intel</button>
+          <button class="mode-btn" onclick="setMode(this,'Competitive')"><span class="mode-icon">⚔️</span> Competitive</button>
+          <button class="mode-btn" onclick="setMode(this,'Growth')"><span class="mode-icon">📈</span> Growth Strategy</button>
+          <button class="mode-btn" onclick="setMode(this,'Risk & Blindspots')"><span class="mode-icon">🔺</span> Risk & Blindspots</button>
+          <button class="mode-btn" onclick="setMode(this,'Decision Support')"><span class="mode-icon">⚡</span> Decision Support</button>
+        </div>
+      </div>
+      <div class="sidebar-block" style="padding:10px 18px 6px;">
+        <div class="sidebar-hdr">Quick Deploy</div>
+      </div>
+      <div class="preset-scroll">
+        <button class="preset-card" onclick="loadPreset(this)">What is the single biggest strategic risk I'm ignoring right now?</button>
+        <button class="preset-card" onclick="loadPreset(this)">Where is my biggest untapped revenue opportunity in the next 90 days?</button>
+        <button class="preset-card" onclick="loadPreset(this)">Who are my top 3 competitors and what are they doing that I'm not?</button>
+        <button class="preset-card" onclick="loadPreset(this)">What assumptions in my business model are most likely wrong?</button>
+        <button class="preset-card" onclick="loadPreset(this)">What would a McKinsey consultant tell me I'm missing?</button>
+        <button class="preset-card" onclick="loadPreset(this)">How do I 10x revenue without proportionally increasing costs?</button>
+        <button class="preset-card" onclick="loadPreset(this)">Evaluate my go-to-market strategy and identify the weakest link.</button>
+        <button class="preset-card" onclick="loadPreset(this)">What market shifts should I prepare for in the next 6 months?</button>
+        <button class="preset-card" onclick="loadPreset(this)">If I had to kill one product/service line today, which and why?</button>
+        <button class="preset-card" onclick="loadPreset(this)">Design my 30-60-90 day plan for doubling team performance.</button>
+      </div>
+    </div>
+
+    <!-- Main Panel -->
+    <div class="main-panel">
+      <div class="output-area" id="outputArea">
+        <!-- Welcome -->
+        <div class="welcome" id="welcomeState">
+          <div class="welcome-eye-wrap">
+            <div class="welcome-orb-rings">
+              <div class="orb-ring"></div>
+              <div class="orb-ring"></div>
+              <div class="orb-ring"></div>
+            </div>
+            <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M50 5 L90 19 L90 52 C90 72 72 86 50 92 C28 86 10 72 10 52 L10 19 Z" stroke="#D4A017" stroke-width="1.5" fill="rgba(212,160,23,0.05)" class="eye-shield"/>
+              <ellipse cx="50" cy="56" rx="22" ry="15" stroke="#D4A017" stroke-width="1.2" fill="rgba(212,160,23,0.04)"/>
+              <g class="eye-iris">
+                <circle cx="50" cy="56" r="9" fill="none" stroke="#D4A017" stroke-width="1" stroke-dasharray="3 3" opacity="0.5"/>
+              </g>
+              <circle cx="50" cy="56" r="7" fill="#D4A017" opacity="0.95"/>
+              <circle cx="50" cy="56" r="3.5" fill="#04050A"/>
+              <circle cx="52.5" cy="53.5" r="1.6" fill="#FFD700"/>
+            </svg>
+          </div>
+          <div class="welcome-title">HEIMDALL AI</div>
+          <div class="welcome-sub">See What Others Miss</div>
+          <div class="welcome-desc">The all-seeing executive intelligence advisor. Submit any strategic challenge and receive a comprehensive intelligence briefing with blind spot analysis, strategic options, and a 30-60-90 day action plan.</div>
+          <div class="cap-grid">
+            <div class="cap-box">Strategy</div>
+            <div class="cap-box">Competitive</div>
+            <div class="cap-box">Growth</div>
+            <div class="cap-box">Risk</div>
+            <div class="cap-box">Operations</div>
+            <div class="cap-box">Decisions</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input Zone -->
+      <div class="input-zone">
+        <div class="chip-row">
+          <div class="chip on" onclick="toggleChip(this)">STRATEGIC</div>
+          <div class="chip" onclick="toggleChip(this)">COMPETITIVE</div>
+          <div class="chip" onclick="toggleChip(this)">FINANCIAL</div>
+          <div class="chip" onclick="toggleChip(this)">OPERATIONAL</div>
+          <div class="chip" onclick="toggleChip(this)">MARKET</div>
+          <div class="chip" onclick="toggleChip(this)">INNOVATION</div>
+          <div style="flex:1"></div>
+          <button class="clear-btn" onclick="clearAll()">CLEAR SESSION</button>
+        </div>
+        <div class="input-row">
+          <div class="textarea-wrap">
+            <div class="ta-label">// Strategic Query — Ctrl+Enter to Analyse</div>
+            <textarea id="qInput" rows="3"
+              placeholder="Describe your business challenge, market opportunity, competitive threat, or decision you need intelligence on..."
+              onkeydown="handleKey(event)"></textarea>
+          </div>
+          <button class="fire-btn" id="fireBtn" onclick="runAnalysis()">
+            <span class="fire-icon">👁</span>
+            <span class="fire-label">ANALYSE</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════ CURSOR ═══════ */
+const cur = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cur.style.left = mx + 'px';
+  cur.style.top  = my + 'px';
+});
+
+(function animRing() {
+  rx += (mx - rx) * 0.12;
+  ry += (my - ry) * 0.12;
+  ring.style.left = rx + 'px';
+  ring.style.top  = ry + 'px';
+  requestAnimationFrame(animRing);
+})();
+
+document.addEventListener('mousedown', () => {
+  cur.style.transform = 'translate(-50%,-50%) scale(0.6)';
+  ring.style.width = '48px'; ring.style.height = '48px';
+});
+document.addEventListener('mouseup', () => {
+  cur.style.transform = 'translate(-50%,-50%) scale(1)';
+  ring.style.width = '32px'; ring.style.height = '32px';
+});
+
+/* ═══════ PARTICLE CANVAS ═══════ */
+const canvas = document.getElementById('particleCanvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resizeCanvas() {
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function Particle() {
+  this.x = Math.random() * canvas.width;
+  this.y = Math.random() * canvas.height;
+  this.size = Math.random() * 1.5 + 0.3;
+  this.vx = (Math.random() - 0.5) * 0.3;
+  this.vy = (Math.random() - 0.5) * 0.3;
+  this.alpha = Math.random() * 0.4 + 0.1;
+  this.color = Math.random() > 0.7 ? '#D4A017' : '#1ABCAA';
+}
+
+for (let i = 0; i < 80; i++) particles.push(new Particle());
+
+function drawParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < 0) p.x = canvas.width;
+    if (p.x > canvas.width) p.x = 0;
+    if (p.y < 0) p.y = canvas.height;
+    if (p.y > canvas.height) p.y = 0;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.alpha;
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  // Draw connections
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i + 1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 100) {
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.strokeStyle = `rgba(212,160,23,${0.06 * (1 - dist/100)})`;
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+    }
+  }
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+/* ═══════ BOOT SEQUENCE ═══════ */
+const bootLogs = [
+  'LOADING NEURAL INFERENCE ENGINE...',
+  'CALIBRATING STRATEGIC FRAMEWORKS...',
+  'CONNECTING MARKET INTELLIGENCE FEEDS...',
+  'INITIALIZING BLIND SPOT DETECTION...',
+  'LOADING COMPETITIVE ANALYSIS MATRIX...',
+  'ACTIVATING EXECUTIVE DECISION LAYER...',
+  'HEIMDALL AI ONLINE — SEE WHAT OTHERS MISS'
+];
+
+let bootPct = 0;
+const bootFill = document.getElementById('bootFill');
+const bootPctEl = document.getElementById('bootPct');
+const bootLogEl = document.getElementById('bootLog');
+
+function bootStep(step) {
+  if (step >= bootLogs.length) {
+    // Fade out boot screen
+    setTimeout(() => {
+      document.getElementById('boot-screen').style.transition = 'opacity 0.8s ease';
+      document.getElementById('boot-screen').style.opacity = '0';
+      setTimeout(() => {
+        document.getElementById('boot-screen').style.display = 'none';
+        document.getElementById('app').classList.add('visible');
+        startSession();
+      }, 800);
+    }, 400);
+    return;
+  }
+  bootLogEl.textContent = bootLogs[step];
+  const target = Math.round(((step + 1) / bootLogs.length) * 100);
+  const interval = setInterval(() => {
+    if (bootPct >= target) {
+      clearInterval(interval);
+      setTimeout(() => bootStep(step + 1), 300);
+    } else {
+      bootPct++;
+      bootFill.style.width = bootPct + '%';
+      bootPctEl.textContent = bootPct + '%';
+    }
+  }, 18);
+}
+
+setTimeout(() => bootStep(0), 800);
+
+/* ═══════ SESSION TIMER ═══════ */
+let sessionSecs = 0;
+let sessionInterval;
+let queryCount = 0;
+
+function startSession() {
+  sessionInterval = setInterval(() => {
+    sessionSecs++;
+    const m = String(Math.floor(sessionSecs/60)).padStart(2,'0');
+    const s = String(sessionSecs % 60).padStart(2,'0');
+    document.getElementById('sessionTime').textContent = m + ':' + s;
+  }, 1000);
+}
+
+/* ═══════ UI CONTROLS ═══════ */
+let currentMode = 'CEO Copilot';
+let chips = new Set(['STRATEGIC']);
+let isLoading = false;
+
+function switchTab(el) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function setMode(el, mode) {
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  currentMode = mode;
+}
+
+function toggleChip(el) {
+  const chip = el.textContent.trim();
+  if (chips.has(chip)) {
+    if (chips.size > 1) { chips.delete(chip); el.classList.remove('on'); }
+  } else {
+    chips.add(chip); el.classList.add('on');
+  }
+}
+
+function loadPreset(btn) {
+  document.getElementById('qInput').value = btn.textContent.trim();
+  document.getElementById('qInput').focus();
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) runAnalysis();
+}
+
+function hideWelcome() {
+  const w = document.getElementById('welcomeState');
+  if (w) { w.style.transition = 'opacity 0.4s'; w.style.opacity = '0'; setTimeout(() => w.remove(), 400); }
+}
+
+function clearAll() {
+  const zone = document.getElementById('outputArea');
+  zone.innerHTML = '';
+  // Re-add welcome
+  zone.innerHTML = `
+    <div class="welcome" id="welcomeState">
+      <div class="welcome-eye-wrap">
+        <div class="welcome-orb-rings">
+          <div class="orb-ring"></div><div class="orb-ring"></div><div class="orb-ring"></div>
+        </div>
+        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M50 5 L90 19 L90 52 C90 72 72 86 50 92 C28 86 10 72 10 52 L10 19 Z" stroke="#D4A017" stroke-width="1.5" fill="rgba(212,160,23,0.05)" class="eye-shield"/>
+          <ellipse cx="50" cy="56" rx="22" ry="15" stroke="#D4A017" stroke-width="1.2" fill="rgba(212,160,23,0.04)"/>
+          <g class="eye-iris"><circle cx="50" cy="56" r="9" fill="none" stroke="#D4A017" stroke-width="1" stroke-dasharray="3 3" opacity="0.5"/></g>
+          <circle cx="50" cy="56" r="7" fill="#D4A017" opacity="0.95"/>
+          <circle cx="50" cy="56" r="3.5" fill="#04050A"/>
+          <circle cx="52.5" cy="53.5" r="1.6" fill="#FFD700"/>
+        </svg>
+      </div>
+      <div class="welcome-title">HEIMDALL AI</div>
+      <div class="welcome-sub">See What Others Miss</div>
+      <div class="welcome-desc">Session cleared. Submit a new strategic query to begin.</div>
+    </div>`;
+  queryCount = 0;
+  document.getElementById('queryCount').textContent = '0';
+}
+
+/* ═══════ SYSTEM PROMPT ═══════ */
+const SYSTEM = `You are HEIMDALL AI — See What Others Miss.
+
+You are an Executive Strategic Advisor. Think simultaneously as: CEO, McKinsey consultant, Investor, and Operator.
+
+For every request, structure your COMPLETE response using exactly these sections:
+
+EXECUTIVE SUMMARY
+[2-3 powerful sentences — the core insight and decisive recommendation]
+
+SITUATION ASSESSMENT
+[Diagnose the real problem — not the stated one. What is actually happening beneath the surface?]
+
+KEY INSIGHTS
+[3-5 specific, non-obvious insights most people miss. Be bold and contrarian where justified.]
+
+RISKS & BLIND SPOTS
+[What hidden dangers exist? What assumptions are being made? What is being completely ignored?]
+
+STRATEGIC OPTIONS
+[Present exactly 3 distinct strategic paths with clear trade-offs for each]
+
+RECOMMENDED DECISION
+[ONE decisive recommendation with sharp rationale. No hedging.]
+
+30-60-90 DAY ACTION PLAN
+Day 1-30: [Immediate high-impact actions]
+Day 31-60: [Build and momentum phase]
+Day 61-90: [Scale and lock-in phase]
+
+CONFIDENCE SCORE: [number]/100
+[One sentence explaining your confidence level and the key uncertainty]
+
+Rules: Never give generic advice. Be specific. Use numbers when possible. See what others miss.`;
+
+/* ═══════ CORE ANALYSIS ═══════ */
+async function runAnalysis() {
+  if (isLoading) return;
+  const qInput = document.getElementById('qInput');
+  const query = qInput.value.trim();
+  if (!query) { qInput.focus(); return; }
+
+  isLoading = true;
+  hideWelcome();
+  qInput.value = '';
+  document.getElementById('fireBtn').disabled = true;
+
+  const zone = document.getElementById('outputArea');
+
+  // Query bubble
+  const bubble = document.createElement('div');
+  bubble.className = 'query-bubble';
+  bubble.innerHTML = `<div class="query-text-box">${query}</div>`;
+  zone.appendChild(bubble);
+
+  // Loading card
+  const loadCard = document.createElement('div');
+  loadCard.className = 'load-card';
+  const steps = ['DEFINING PROBLEM', 'SCANNING BLINDSPOTS', 'ANALYZING OPTIONS', 'COMPUTING RISKS', 'GENERATING PLAN'];
+  loadCard.innerHTML = `
+    <div class="scanner-bars">
+      <div class="sbar"></div><div class="sbar"></div><div class="sbar"></div>
+      <div class="sbar"></div><div class="sbar"></div>
+    </div>
+    <div class="load-text-wrap">
+      <div class="load-title">HEIMDALL AI PROCESSING...</div>
+      <div class="load-steps" id="loadSteps">
+        ${steps.map((s,i) => `<div class="load-step" id="lstep${i}" style="animation-delay:${i*0.4}s">${s}</div>`).join('')}
+      </div>
+    </div>`;
+  zone.appendChild(loadCard);
+  zone.scrollTop = zone.scrollHeight;
+
+  // Animate load steps
+  steps.forEach((_, i) => {
+    setTimeout(() => {
+      const el = document.getElementById('lstep' + i);
+      if (el) el.classList.add('active');
+    }, i * 400 + 200);
+  });
+
+  const context = Array.from(chips).join(', ');
+  const fullPrompt = `[Mode: ${currentMode}] [Context: ${context}]\n\n${query}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM,
+        messages: [{ role: 'user', content: fullPrompt }]
+      })
+    });
+
+    const data = await res.json();
+    loadCard.remove();
+
+    const raw = data.content?.[0]?.text || 'HEIMDALL AI encountered an error. Please retry.';
+
+    // Extract confidence score
+    const confMatch = raw.match(/CONFIDENCE SCORE:\s*(\d+)/i);
+    const confScore = confMatch ? Math.min(100, parseInt(confMatch[1])) : 78;
+
+    // Parse sections and render
+    const rendered = renderAnalysis(raw);
+    const ts = new Date().toLocaleTimeString('en-US', { hour12: false });
+
+    const card = document.createElement('div');
+    card.className = 'analysis-card';
+    card.innerHTML = `
+      <div class="card-top">
+        <div class="card-top-left">
+          <span class="card-eye-icon">👁</span>
+          <span class="card-label">HEIMDALL AI ANALYSIS</span>
+        </div>
+        <div class="card-right">
+          <span>${ts}</span>
+          <span>//</span>
+          <span>${currentMode.toUpperCase()}</span>
+        </div>
+      </div>
+      <div class="card-body">${rendered}</div>
+      <div class="conf-section">
+        <div class="conf-row">
+          <span class="conf-lbl">CONFIDENCE</span>
+          <div class="conf-track"><div class="conf-fill" data-score="${confScore}"></div></div>
+          <span class="conf-score">${confScore}/100</span>
+        </div>
+      </div>`;
+
+    zone.appendChild(card);
+    zone.scrollTop = zone.scrollHeight;
+
+    // Animate confidence bar
+    setTimeout(() => {
+      const fill = card.querySelector('.conf-fill');
+      if (fill) fill.style.width = confScore + '%';
+    }, 200);
+
+    queryCount++;
+    document.getElementById('queryCount').textContent = queryCount;
+
+  } catch (err) {
+    loadCard.remove();
+    const errCard = document.createElement('div');
+    errCard.className = 'analysis-card';
+    errCard.innerHTML = `
+      <div class="card-top">
+        <span class="card-label" style="color:#C0392B">⚠ SYSTEM ERROR</span>
+      </div>
+      <div class="card-body" style="color:#C0392B">${err.message}<br><br>HEIMDALL AI requires a valid API connection.</div>`;
+    zone.appendChild(errCard);
+    zone.scrollTop = zone.scrollHeight;
+  }
+
+  isLoading = false;
+  document.getElementById('fireBtn').disabled = false;
+  document.getElementById('qInput').focus();
+}
+
+/* ═══════ RENDER ANALYSIS ═══════ */
+function renderAnalysis(raw) {
+  const sectionMap = [
+    { key: 'EXECUTIVE SUMMARY',      icon: '◈' },
+    { key: 'SITUATION ASSESSMENT',   icon: '◎' },
+    { key: 'KEY INSIGHTS',           icon: '◆' },
+    { key: 'RISKS & BLIND SPOTS',    icon: '⚠' },
+    { key: 'STRATEGIC OPTIONS',      icon: '⊕' },
+    { key: 'RECOMMENDED DECISION',   icon: '▶' },
+    { key: '30-60-90 DAY ACTION PLAN', icon: '⊛' },
+    { key: 'CONFIDENCE SCORE',       icon: null }
+  ];
+
+  let html = raw;
+
+  // Replace section headers
+  sectionMap.forEach(s => {
+    if (!s.icon) return;
+    const regex = new RegExp(`(${s.key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}:?)`, 'gi');
+    html = html.replace(regex, `<div class="section-hdr">${s.icon} ${s.key}</div>`);
+  });
+
+  // Clean confidence score line
+  html = html.replace(/CONFIDENCE SCORE:.*$/gim, '');
+
+  // Bullet-ify lines starting with •, -, *
+  html = html.replace(/^[•\-\*] (.+)$/gm, '<li>$1</li>');
+  html = html.replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
+
+  // Bold **text**
+  html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+  // Day labels
+  html = html.replace(/(Day \d+-\d+:)/g, '<strong>$1</strong>');
+
+  // Paragraphs
+  html = html.split('\n\n').map(p => {
+    p = p.trim();
+    if (!p) return '';
+    if (p.startsWith('<div') || p.startsWith('<ul>') || p.startsWith('<li>')) return p;
+    return `<p>${p}</p>`;
+  }).join('');
+
+  // Clean up double <p> around section divs
+  html = html.replace(/<p>(<div class="section-hdr">)/g, '$1');
+  html = html.replace(/(<\/div>)<\/p>/g, '$1');
+
+  return html;
+}
+</script>
+</body>
+</html>
